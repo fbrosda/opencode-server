@@ -1,0 +1,8 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Set this to a model your provider offers.
+  // "model": "anthropic/claude-sonnet-5-5",
+  "default_agent": "build",
+  "update": "notify",
+  "experimental": { "location_idle_timeout": false }
+}

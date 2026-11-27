@@ -11,11 +11,12 @@ through an SSH tunnel. The daemon has **no sudo rights**.
   [Client script](#client-script).
 - `git-wtc.sh` — initializes a bare repo with sibling worktrees in an empty directory;
   see [Worktree container](#worktree-container).
-- `global-AGENTS.md` — mirror of the daemon's global instructions; see
-  [Versioned setup files](#versioned-setup-files).
-- `opencode.json.example` — guardrail template from §4; see
-  [Versioned setup files](#versioned-setup-files).
-- This README — server setup commands, verification, pairing, and maintenance.
+- `global-AGENTS.md` — mirror of the daemon's global instructions.
+- `opencode.json.example` — guardrail config for §4.
+- `opencode.jsonc.example` — daemon user config for §5.
+- `opencode.service` — systemd unit for §8.
+- This README — server setup commands, verification, pairing, and maintenance. The config
+  files above are the source of truth; see [Config files](#config-files).
 
 ## Architecture
 
@@ -101,27 +102,8 @@ directory is `/home/opencode`; the daemon cannot edit it, and other OpenCode ins
 on the machine are unaffected.
 
 ```bash
-sudo tee /home/opencode/opencode.json >/dev/null <<'JSON'
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permissions": [
-    { "action": "shell", "resource": "rm *", "effect": "ask" },
-    { "action": "shell", "resource": "git push *", "effect": "ask" }
-  ],
-  "policies": [
-    { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:/usr/bin/sudo *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:pkexec *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:eval *", "effect": "deny" },
-    { "action": "tool.use", "resource": "read:*/.ssh/*", "effect": "deny" },
-    { "action": "mcp.use", "resource": "*", "effect": "deny" },
-    { "action": "plugin.use", "resource": "*", "effect": "deny" }
-  ]
-}
-JSON
-
-sudo chown root:root /home/opencode/opencode.json
-sudo chmod 0644 /home/opencode/opencode.json
+sudo install -o root -g root -m 0644 \
+  /home/opencode/opencode-server/opencode.json.example /home/opencode/opencode.json
 ```
 
 If you instead put the same file at `/etc/opencode/opencode.json`, it applies to **every**
@@ -131,16 +113,9 @@ OpenCode instance on this host, including the one used by `arch`. That also bloc
 ### 5. Daemon user config
 
 ```bash
-sudo -iu opencode sh -c 'cat > /home/opencode/.config/opencode/opencode.jsonc' <<'JSONC'
-{
-  "$schema": "https://opencode.ai/config.json",
-  // Set this to a model your provider offers.
-  // "model": "anthropic/claude-sonnet-5-5",
-  "default_agent": "build",
-  "update": "notify",
-  "experimental": { "location_idle_timeout": false }
-}
-JSONC
+sudo install -o opencode -g opencode -m 0644 \
+  /home/opencode/opencode-server/opencode.jsonc.example \
+  /home/opencode/.config/opencode/opencode.jsonc
 ```
 
 Config edits reload live; no restart is needed for config files.
@@ -183,26 +158,8 @@ tailscale set --accept-dns=true
 ### 8. systemd service
 
 ```bash
-sudo tee /etc/systemd/system/opencode.service >/dev/null <<'UNIT'
-[Unit]
-Description=OpenCode server
-After=network-online.target tailscaled.service
-Wants=network-online.target
-
-[Service]
-Type=simple
-User=opencode
-Group=opencode
-WorkingDirectory=/home/opencode
-Environment=HOME=/home/opencode
-EnvironmentFile=/etc/opencode/opencode.env
-ExecStart=/usr/bin/opencode serve --hostname 127.0.0.1 --port 4096
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-UNIT
+sudo install -o root -g root -m 0644 \
+  /home/opencode/opencode-server/opencode.service /etc/systemd/system/opencode.service
 
 sudo systemctl daemon-reload
 sudo systemctl enable --now opencode.service
@@ -323,15 +280,24 @@ slashes create nested directories.
 
 ---
 
-## Versioned setup files
+## Config files
 
-- `global-AGENTS.md` mirrors `/home/opencode/.config/opencode/AGENTS.md`, the instructions
-  the daemon actually loads. Edit the repo copy first, then sync it to the live path;
-  config edits reload live. This repo's `AGENTS.md` stays as-is — it holds repo-specific
-  notes, not the global instructions.
-- `opencode.json.example` is the §4 guardrail template, not the active config. The active
-  file is root-owned outside the repo and cannot be read from the agent session, so verify
-  the template against it before relying on it. Do not point the service at the repo copy.
+Edit these files in the repo first, then install the templates with the commands in §4,
+§5, and §8. `global-AGENTS.md` is synced manually to the live instructions path. OpenCode
+config edits reload live; a changed systemd unit needs `systemctl daemon-reload` and a
+restart only when the unit itself changes.
+
+- `global-AGENTS.md` → `/home/opencode/.config/opencode/AGENTS.md` (daemon instructions).
+  This repo's `AGENTS.md` stays as-is — it holds repo-specific notes.
+- `opencode.json.example` → `/home/opencode/opencode.json` (§4 root-owned guardrails). The
+  active file is root-owned and cannot be read from the agent session, so treat this as a
+  template to verify, not a confirmed copy. Do not point the service at the repo file.
+- `opencode.jsonc.example` → `/home/opencode/.config/opencode/opencode.jsonc` (§5 daemon
+  user config).
+- `opencode.service` → `/etc/systemd/system/opencode.service` (§8 systemd unit).
+
+The env file `/etc/opencode/opencode.env` stays out of the repo: it holds the web password
+and optional API keys.
 
 ---
 

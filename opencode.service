@@ -1,0 +1,18 @@
+[Unit]
+Description=OpenCode server
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=opencode
+Group=opencode
+WorkingDirectory=/home/opencode
+Environment=HOME=/home/opencode
+EnvironmentFile=/etc/opencode/opencode.env
+ExecStart=/usr/bin/opencode serve --hostname 127.0.0.1 --port 4096
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
