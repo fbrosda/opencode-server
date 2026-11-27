@@ -9,6 +9,12 @@ through an SSH tunnel. The daemon has **no sudo rights**.
 - `opencode-remote.sh` — laptop-side helper. Opens an SSH tunnel to this machine and
   attaches the local `opencode` CLI to the remote daemon. It is kept as-is; see
   [Client script](#client-script).
+- `git-wtc.sh` — initializes a bare repo with sibling worktrees in an empty directory;
+  see [Worktree container](#worktree-container).
+- `global-AGENTS.md` — mirror of the daemon's global instructions; see
+  [Versioned setup files](#versioned-setup-files).
+- `opencode.json.example` — guardrail template from §4; see
+  [Versioned setup files](#versioned-setup-files).
 - This README — server setup commands, verification, pairing, and maintenance.
 
 ## Architecture
@@ -292,6 +298,40 @@ The script reads the password from `pass`, opens
 Note: this version does not wait for the tunnel to become ready. If the SSH connection
 takes unusually long, `opencode --server` may fail on the first attempt; simply rerun
 it.
+
+---
+
+## Worktree container
+
+`git-wtc.sh` follows [Git worktree like a boss](https://dev.to/metal3d/git-worktree-like-a-boss-2j1b):
+one hidden `.bare` repository, a `.git` pointer at the container root, and each checked-out
+branch in a sibling directory.
+
+Run it in a fresh directory:
+
+```bash
+mkdir myproject
+cd myproject
+/path/to/git-wtc.sh git@github.com:user/repo.git
+git worktree add main
+```
+
+The script refuses to run in a non-empty directory (except for itself), clones into `.bare`,
+points `.git` at it, configures remote-tracking for all branches, and fetches. Add more
+worktrees with `git worktree add <dir> [-b <branch>] [<start-point>]`; branch names with
+slashes create nested directories.
+
+---
+
+## Versioned setup files
+
+- `global-AGENTS.md` mirrors `/home/opencode/.config/opencode/AGENTS.md`, the instructions
+  the daemon actually loads. Edit the repo copy first, then sync it to the live path;
+  config edits reload live. This repo's `AGENTS.md` stays as-is — it holds repo-specific
+  notes, not the global instructions.
+- `opencode.json.example` is the §4 guardrail template, not the active config. The active
+  file is root-owned outside the repo and cannot be read from the agent session, so verify
+  the template against it before relying on it. Do not point the service at the repo copy.
 
 ---
 
