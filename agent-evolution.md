@@ -9,7 +9,7 @@ Research date: 2026-11-28. OpenCode V2 docs at <https://opencode.ai/docs/> are t
 ## What exists today
 
 - Dedicated, unprivileged `opencode serve` daemon on `127.0.0.1:4096`, published privately through Tailscale Serve or an SSH tunnel. Web UI, TUI, HTTP API, and Code Mode tools are available.
-- Automation **“AUR upstream drift check”**: cron `0 16 * * *` (Europe/Berlin), report-only. It checks PKGBUILDs under `/home/opencode/aur`, drafts version bumps as unstaged edits, and explicitly does not commit or push. This is the current proactive layer.
+- Automation **“AUR upstream drift check”**: cron `0 16 * * *` (Europe/Berlin), report-only. It runs as a fresh `general` subagent each time, loads the repo-tracked `skills/aur-drift/` workflow, checks PKGBUILDs under `/home/opencode/aur`, drafts version bumps as unstaged edits, writes `/home/opencode/aur/REPORT.md`, and explicitly does not commit or push. This is the current proactive layer.
 - `opencode-server/` is the version-controlled home for setup docs, scripts, and config snippets; `git-wtc.sh` provides worktree containers for project clones.
 - Root-owned guardrails currently deny `sudo`, `pkexec`, `eval`, MCP servers, plugins, and `.ssh` reads; `rm` and `git push` require confirmation.
 
@@ -37,7 +37,7 @@ On memory: prefer reviewed, versioned Markdown (`AGENTS.md`, `instructions`, `re
 
 ## Need-driven pathway
 
-1. **Now — foundation only.** Keep reusable workflows in `opencode-server/`: skills, commands, and narrowly permissioned subagents. Do not add periodic digests.
+1. **Now — foundation only.** Keep reusable workflows in `opencode-server/`: skills, commands, and narrowly permissioned subagents. The AUR workflow is the first one (`skills/aur-drift/`). Do not add periodic digests.
 2. **When integrations are needed — enable MCP/plugins narrowly.** Relax the root-owned policy for specific servers and plugins only; keep blanket denies as the default. OpenCode v2.4 supports MCP push events as automation triggers, so a watch can wake the agent only on a real change. This policy edit requires the user's privileges; the agent prepares the snippet and does not apply it.
 3. **When the AUR watch finds drift — notify by mail.** Extend the existing automation (or a follow-up event automation) to send mail only when the result needs attention. Keep the transport credential in a root-only env file; the agent must not see it. A shell action is approved once at creation and records each run's output.
 4. **When work actually piles up — isolate and orchestrate.** Use a git worktree per task. Add a small SDK conductor only if parallel work, retries, and approval gates become real requirements.
