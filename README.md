@@ -17,6 +17,7 @@ through an SSH tunnel. The daemon has **no sudo rights**.
 - `opencode.service` — systemd unit for §8.
 - This README — server setup commands, verification, pairing, and maintenance. The config
   files above are the source of truth; see [Config files](#config-files).
+- `agent-evolution.md` — research notes and the need-driven roadmap for evolving the daemon.
 
 ## Architecture
 

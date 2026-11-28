@@ -24,10 +24,25 @@
 
 - `/home/opencode/opencode-server/` is the version-controlled home for setup work:
   scripts, documentation, config snippets, and any additional skills belong there,
-  not in loose files elsewhere. Ask the user before committing (see
-  `opencode-server/AGENTS.md` for the repo's git notes).
+  not in loose files elsewhere. Commit and push changes to this repo; `git push`
+  requires confirmation under the guardrail (see `opencode-server/AGENTS.md`).
 - Live config under `/home/opencode/.config/opencode/` may still be edited in place so
   changes take effect, but keep the authoritative copy in the repo.
+- Research notes and the need-driven roadmap live in
+  `opencode-server/agent-evolution.md`.
+
+## Operating mode: event-driven, not calendar-driven
+
+- Do not create periodic or daily digests unless explicitly asked. The existing
+  **AUR upstream drift check** automation is the proactive layer; extend it rather
+  than adding a parallel scheduler.
+- MCP servers and plugins are acceptable in principle, but enabling them requires a
+  narrowly scoped policy edit by the user. Never work around the current denies.
+- Notify by mail only for results that need attention; do not add a chat bridge or a
+  personal-agent gateway unless requested. Keep notification credentials out of the
+  agent's reach (root-only env file).
+- Isolate concurrent work in git worktrees; add orchestration only when task volume
+  justifies it.
 
 ## Git clones: use `git-wtc.sh`
 
