@@ -13,9 +13,19 @@ Docs plus one client helper for an OpenCode daemon on Arch. No build, test, lint
 ## Verified environment state
 
 - `/etc/systemd/system/opencode.service` runs `opencode serve --hostname 127.0.0.1 --port 4096` as `opencode` with `EnvironmentFile=/etc/opencode/opencode.env`. `opencode service set ...` does not configure this process.
-- `/etc/opencode/opencode.json` still exists, so machine-wide guardrails are active. This also blocks `sudo` from this repo's shell tool. README §4 recommends moving the rules to a root-owned `/home/opencode/opencode.json`; that move is not verified, and the `/etc` copy is still present.
-- `/home/opencode` is mode `0750`, owned by `opencode`, so the daemon user can read and edit its own files. Privileged checks still need the user.
+- `/etc/opencode/opencode.json` is the intended guardrail location and is machine-wide:
+  it also denies `sudo`, MCP servers, and plugins for the `arch` user's OpenCode sessions.
+  README §4 documents the trade-off; do not move it without a request.
+- `/home/opencode` is mode `0755`, owned by `opencode`; `~/.config/opencode` and
+  `~/.local/share/opencode` are `0750`. The home stays traversable because `arch` reaches
+  `/home/opencode/aur` through it.
 - Password/env changes require `systemctl restart opencode.service`; config-file edits reload live.
+
+## Skills
+
+Repo-tracked skills live in `skills/` and are registered in the daemon config by absolute
+path (`"skills": ["/home/opencode/opencode-server/skills"]`). Add new skills there; there
+is no install or copy step. `skills/aur-drift/` checks AUR packages for upstream drift.
 
 ## Hard-won gotchas
 
@@ -29,6 +39,6 @@ No test suite exists. Locally: `bash -n opencode-remote.sh`. For the daemon, use
 
 ## Git
 
-`main` tracks `upstream` at `https://github.com/fbrosda/opencode-server.git`; local identity is `Fabian Brosda <f.brosda@opencode>`. Documentation and config changes here are committed and pushed. `git push` requires confirmation under the guardrail.
+`main` tracks `upstream` at `https://github.com/fbrosda/opencode-server.git`. Commits are authored as `OpenCode Agent <agent@opencode.local>`, intentionally distinct from the user's own identity. Documentation and config changes here are committed and pushed. `git push` requires confirmation under the guardrail.
 
 Research notes and the need-driven roadmap are in `agent-evolution.md`. Keep `global-AGENTS.md` in sync with the live `/home/opencode/.config/opencode/AGENTS.md`.

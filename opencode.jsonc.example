@@ -4,6 +4,8 @@
   "model": "opencode/deepseek-v4.1-flash-free",
   // Alternative for large-context work: "opencode/beam-free" (1M ctx, 30-day retention).
   "default_agent": "build",
+  // Repo-tracked skills; absolute so discovery works from any session directory.
+  "skills": ["/home/opencode/opencode-server/skills"],
   "update": "notify",
   "experimental": { "location_idle_timeout": false }
 }
