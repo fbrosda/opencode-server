@@ -32,6 +32,13 @@ is no install or copy step. `skills/aur-drift/` checks AUR packages for upstream
 - `install -d` on a deep path left `/home/opencode/.local` root-owned and the service failed with `EACCES ... mkdir '/home/opencode/.local/state'`. Create and chown each XDG directory explicitly (README §2).
 - `opencode pair` rejects `--server`. For QR sign-in use `POST /api/pair` and `https://<tailnet-name>/auth/connect/<code>` (single-use, about 5 minutes; cookie lasts 30 days).
 - OpenCode binds only to loopback; `tailscale serve --bg 4096` publishes it. Do not bind `0.0.0.0`.
+- Automations that spawn a subagent (`to: {subagent: "general"}`) are refused immediately on the
+  anonymous free tier: `provider.free-limit`, zero tokens, ~0.4 s, `retryAfter` pointing at
+  00:00 UTC. Delivering the same prompt into a session (`to: {session: …}`) works. The automation
+  row still records `fired`, so a failed run leaves its only trace in the target session.
+- Git trees owned by `arch` need an ownership exception for the daemon user, or every git call
+  fails with *detected dubious ownership*:
+  `git config --global --add safe.directory '/home/opencode/aur/*'` (set 2026-11-30).
 
 ## Verification
 
